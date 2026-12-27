@@ -17,7 +17,7 @@ flowchart TB
     apps["Applications<br/>(podinfo as a demo)"]
     data["Persistent storage"]:::planned
     obs["Hubble · Prometheus · Grafana"]:::planned
-    edge["Gateway API · cert-manager · TLS"]:::planned
+    edge["Gateway API<br/>(TLS planned)"]
     net["Cilium (eBPF) · kube-vip for the API address"]
     subgraph nodes["Every node: control plane + etcd + workloads"]
       n1["Node 1"]
@@ -27,7 +27,7 @@ flowchart TB
     argo --> apps
     eso -.-> apps
     apps -.-> data
-    edge -.-> apps
+    edge --> apps
     obs ~~~ net
     apps ~~~ net
     edge ~~~ net
@@ -48,7 +48,8 @@ flowchart TB
 | Networking | Cilium, replacing kube-proxy | running |
 | Delivery | Argo CD, app-of-apps | running |
 | Demo app | podinfo, two replicas on different nodes | running |
-| Ingress and TLS | Gateway API (Cilium), cert-manager | planned |
+| Ingress | Gateway API (Cilium), one shared Gateway, a route per app | running, HTTP inside the home network |
+| TLS | cert-manager | planned |
 | Secrets | External Secrets Operator, Bitwarden Secrets Manager | planned |
 | Observability | Hubble, Prometheus, Grafana | planned |
 | Backup | Copies outside the cluster, proven by a restore test | planned |
