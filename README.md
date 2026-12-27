@@ -3,20 +3,18 @@
 GitOps configuration of a three-node Kubernetes cluster running on three mini PCs at home.
 The goal: Git is the single source of truth, and [Argo CD](https://argo-cd.readthedocs.io/) applies what is in this repo and reverts manual changes on the cluster.
 
-**Status (2026-12-27):** the cluster runs and Argo CD is installed. Connecting it to this repo is the next step.
-
 ## Architecture
 
 Solid boxes are running today, dashed boxes and arrows are not in place yet.
 
 ```mermaid
 flowchart TB
-  git["Git repository"] -.-> argo
+  git["Git repository"] --> argo
   bw["Bitwarden Secrets Manager"]:::planned -.-> eso
   subgraph k8s["Kubernetes cluster"]
     argo["Argo CD"]
     eso["External Secrets"]:::planned
-    apps["Applications"]:::planned
+    apps["Applications<br/>(podinfo as a demo)"]
     data["Persistent storage"]:::planned
     obs["Hubble · Prometheus · Grafana"]:::planned
     edge["Gateway API · cert-manager · TLS"]:::planned
@@ -26,7 +24,7 @@ flowchart TB
       n2["Node 2"]
       n3["Node 3"]
     end
-    argo -.-> apps
+    argo --> apps
     eso -.-> apps
     apps -.-> data
     edge -.-> apps
@@ -48,7 +46,8 @@ flowchart TB
 | Kubernetes | kubeadm, 3 control-plane nodes that also run workloads, stacked etcd | running |
 | API address | kube-vip | running |
 | Networking | Cilium, replacing kube-proxy | running |
-| Delivery | Argo CD, app-of-apps | installed, sync from this repo is next |
+| Delivery | Argo CD, app-of-apps | running |
+| Demo app | podinfo, two replicas on different nodes | running |
 | Ingress and TLS | Gateway API (Cilium), cert-manager | planned |
 | Secrets | External Secrets Operator, Bitwarden Secrets Manager | planned |
 | Observability | Hubble, Prometheus, Grafana | planned |
@@ -63,6 +62,13 @@ flowchart TB
 | `clusters/homelab/apps/` | One Argo CD `Application` per app |
 | `infra/` | Platform components |
 | `apps/` | Deployment configuration of each app; source code lives in separate repos |
+
+## Checked: Git is the source of truth
+
+Checked on 2026-12-27 with podinfo:
+
+- Scaled by hand to 5 replicas: Argo CD was back at the 2 replicas set in Git when checked 20 s later.
+- Replica count changed from 2 to 3 in Git: the cluster followed without any command run against it.
 
 ## Measured: losing one node
 
