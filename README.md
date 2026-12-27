@@ -49,7 +49,7 @@ flowchart TB
 | Delivery | Argo CD, app-of-apps | running |
 | Demo app | podinfo, two replicas on different nodes | running |
 | Ingress | Gateway API (Cilium), one shared Gateway, a route per app | running, HTTP inside the home network |
-| TLS | cert-manager | planned |
+| TLS | cert-manager | running with an internal CA; public certificates planned |
 | Secrets | External Secrets Operator, Bitwarden Secrets Manager | planned |
 | Observability | Hubble, Prometheus, Grafana | planned |
 | Backup | Copies outside the cluster, proven by a restore test | planned |
@@ -61,7 +61,7 @@ flowchart TB
 | `bootstrap/` | The one manifest applied by hand on a new cluster |
 | `clusters/homelab/infra/` | Platform side of this cluster: Argo CD `Application` per component, namespaces, limits for apps |
 | `clusters/homelab/apps/` | One Argo CD `Application` per app |
-| `infra/` | Platform components |
+| `infra/` | Platform components: Argo CD, the shared Gateway, cert-manager |
 | `apps/` | Deployment configuration of each app; source code lives in separate repos |
 
 ## Checked: Git is the source of truth
