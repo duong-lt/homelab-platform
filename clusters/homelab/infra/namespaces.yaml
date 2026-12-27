@@ -4,7 +4,18 @@ kind: Namespace
 metadata:
   name: podinfo
   labels:
+    gateway-access: "true"   # may attach routes to the shared gateway
     pod-security.kubernetes.io/enforce: restricted   # rejects root, privileged and host-access pods
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
     argocd.argoproj.io/sync-options: Prune=false   # deleting a namespace deletes everything in it
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: Prune=false

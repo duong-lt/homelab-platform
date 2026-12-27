@@ -1,0 +1,17 @@
+# One shared entry point for every app. Cilium assigns its address from a pool that is configured outside this repo.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.ponylab.dev"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: {gateway-access: "true"}   # the platform decides which namespaces may publish an app

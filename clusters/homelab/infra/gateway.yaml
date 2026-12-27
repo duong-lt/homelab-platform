@@ -1,0 +1,17 @@
+# Shared entry point. No automatic prune: deleting it takes every app offline.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/duong-lt/homelab-platform.git
+    targetRevision: main
+    path: infra/gateway
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gateway
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
