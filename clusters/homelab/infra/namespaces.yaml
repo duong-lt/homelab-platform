@@ -1,0 +1,10 @@
+# Namespaces belong to the platform, not to the apps: an app can neither create nor delete one.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: podinfo
+  labels:
+    pod-security.kubernetes.io/enforce: restricted   # rejects root, privileged and host-access pods
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: Prune=false   # deleting a namespace deletes everything in it

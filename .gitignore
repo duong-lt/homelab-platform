@@ -1,0 +1,7 @@
+# Credentials never belong here
+.env
+.env.*
+*.pem
+*.key
+kubeconfig*
+*.kubeconfig

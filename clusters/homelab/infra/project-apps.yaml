@@ -1,0 +1,15 @@
+# Limits what apps may do: deploy from this repo only, into listed namespaces only, no cluster-wide resources.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://github.com/duong-lt/homelab-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: podinfo
+  clusterResourceWhitelist: []

@@ -1,0 +1,19 @@
+# The only object applied by hand on a new cluster. It makes Argo CD read clusters/homelab,
+# which declares everything else (including Argo CD itself).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/duong-lt/homelab-platform.git
+    targetRevision: main
+    path: clusters/homelab
+    directory: {recurse: true}   # infra/ and apps/ below it
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

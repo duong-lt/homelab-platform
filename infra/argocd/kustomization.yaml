@@ -1,0 +1,8 @@
+# Argo CD, non-HA: if it stops, running apps are unaffected; only syncing from git pauses.
+# Upgrade: read the upgrade notes first, then bump the version in this URL.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml

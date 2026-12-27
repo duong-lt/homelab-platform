@@ -1,0 +1,8 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: podinfo
+spec:
+  minAvailable: 1   # node maintenance may not take down both replicas
+  selector:
+    matchLabels: {app: podinfo}
