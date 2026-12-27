@@ -1,0 +1,15 @@
+# The operator only talks to the Bitwarden SDK server over HTTPS. The internal CA signs its certificate.
+# The server reads the certificate at start: restart it after a renewal (1 year, renewed 30 days early).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bitwarden-sdk-server
+  namespace: external-secrets
+spec:
+  secretName: bitwarden-tls-certs   # the name the SDK server chart mounts
+  duration: 8760h
+  renewBefore: 720h
+  dnsNames:
+    - bitwarden-sdk-server.external-secrets.svc.cluster.local
+    - bitwarden-sdk-server.external-secrets.svc
+  issuerRef: {name: internal-ca, kind: ClusterIssuer}

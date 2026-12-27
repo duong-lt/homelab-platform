@@ -1,0 +1,23 @@
+# One store = one Bitwarden organization and project. The IDs are identifiers, not credentials:
+# access needs the machine-account token, which is given to the cluster by hand and never stored in Git.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: bitwarden
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"   # after the operator and its CRDs
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  conditions:
+    - namespaces: [external-secrets, cert-manager]   # the platform decides who may read from the store
+  provider:
+    bitwardensecretsmanager:
+      apiURL: https://api.bitwarden.com
+      identityURL: https://identity.bitwarden.com
+      organizationID: a6b8f22c-1a18-455e-a2a5-b52d00a5bca4
+      projectID: a8e82dc9-ec9e-450b-9c52-b52d00b4153e
+      bitwardenServerSDKURL: https://bitwarden-sdk-server.external-secrets.svc.cluster.local:9998
+      caProvider: {type: Secret, name: bitwarden-tls-certs, namespace: external-secrets, key: ca.crt}
+      auth:
+        secretRef:
+          credentials: {name: bitwarden-access-token, namespace: external-secrets, key: token}
