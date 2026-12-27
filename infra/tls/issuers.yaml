@@ -1,0 +1,31 @@
+# Let's Encrypt through DNS-01: ownership of the domain is proven with a TXT record,
+# so nothing in the home network has to be reachable from the Internet.
+# Staging issues untrusted certificates with generous rate limits: use it to test, then switch to prod.
+# No contact email on purpose: this repo is public.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    privateKeySecretRef: {name: letsencrypt-staging-account}
+    solvers:
+      - selector: {dnsZones: [ponylab.dev]}
+        dns01:
+          cloudflare:
+            apiTokenSecretRef: {name: cloudflare-api-token, key: api-token}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef: {name: letsencrypt-prod-account}
+    solvers:
+      - selector: {dnsZones: [ponylab.dev]}
+        dns01:
+          cloudflare:
+            apiTokenSecretRef: {name: cloudflare-api-token, key: api-token}

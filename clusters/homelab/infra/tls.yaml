@@ -1,0 +1,22 @@
+# Public certificates: the Cloudflare token reference, Let's Encrypt issuers and the wildcard certificate.
+# Needs cert-manager and External Secrets; it retries until both are up.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tls
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/duong-lt/homelab-platform.git
+    targetRevision: main
+    path: infra/tls
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gateway
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+    syncOptions: [SkipDryRunOnMissingResource=true]   # on a new cluster the CRDs of the two operators arrive later
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}

@@ -15,3 +15,16 @@ spec:
           from: Selector
           selector:
             matchLabels: {gateway-access: "true"}   # the platform decides which namespaces may publish an app
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.ponylab.dev"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - {name: ponylab-dev-tls}   # issued by cert-manager, see infra/tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: {gateway-access: "true"}

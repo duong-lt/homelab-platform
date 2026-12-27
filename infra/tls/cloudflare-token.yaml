@@ -1,0 +1,13 @@
+# The Cloudflare API token that lets cert-manager answer DNS-01 challenges.
+# Git only names the secret; the value is fetched from Bitwarden Secrets Manager.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: cloudflare-api-token
+  namespace: cert-manager   # ClusterIssuers read their credentials from cert-manager's own namespace
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {name: bitwarden, kind: ClusterSecretStore}
+  data:
+    - secretKey: api-token
+      remoteRef: {key: cloudflare-dns-token}

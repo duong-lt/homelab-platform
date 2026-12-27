@@ -1,0 +1,11 @@
+# One wildcard certificate for every app behind the shared Gateway.
+# It lives in the Gateway's namespace so the listener can use it without a ReferenceGrant.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ponylab-dev
+  namespace: gateway
+spec:
+  secretName: ponylab-dev-tls
+  dnsNames: ["*.ponylab.dev"]
+  issuerRef: {name: letsencrypt-staging, kind: ClusterIssuer}
