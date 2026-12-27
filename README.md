@@ -10,10 +10,10 @@ Solid boxes are running today, dashed boxes and arrows are not in place yet.
 ```mermaid
 flowchart TB
   git["Git repository"] --> argo
-  bw["Bitwarden Secrets Manager"]:::planned -.-> eso
+  bw["Bitwarden Secrets Manager"] --> eso
   subgraph k8s["Kubernetes cluster"]
     argo["Argo CD"]
-    eso["External Secrets"]:::planned
+    eso["External Secrets"]
     apps["Applications<br/>(podinfo as a demo)"]
     data["Persistent storage"]:::planned
     obs["Hubble · Prometheus · Grafana"]:::planned
@@ -50,7 +50,7 @@ flowchart TB
 | Demo app | podinfo, two replicas on different nodes | running |
 | Ingress | Gateway API (Cilium), one shared Gateway, a route per app | running, HTTP inside the home network |
 | TLS | cert-manager | running with an internal CA; public certificates planned |
-| Secrets | External Secrets Operator, Bitwarden Secrets Manager | planned |
+| Secrets | External Secrets Operator, Bitwarden Secrets Manager | running; no app uses a secret yet |
 | Observability | Hubble, Prometheus, Grafana | planned |
 | Backup | Copies outside the cluster, proven by a restore test | planned |
 
@@ -61,7 +61,7 @@ flowchart TB
 | `bootstrap/` | The one manifest applied by hand on a new cluster |
 | `clusters/homelab/infra/` | Platform side of this cluster: Argo CD `Application` per component, namespaces, limits for apps |
 | `clusters/homelab/apps/` | One Argo CD `Application` per app |
-| `infra/` | Platform components: Argo CD, the shared Gateway, cert-manager |
+| `infra/` | Platform components: Argo CD, the shared Gateway, cert-manager, the secret store |
 | `apps/` | Deployment configuration of each app; source code lives in separate repos |
 
 ## Checked: Git is the source of truth
@@ -90,7 +90,7 @@ This repo is public, so it never holds a secret value, not even an encrypted one
 - External Secrets Operator reads the values and creates the Kubernetes `Secret` objects in the cluster.
 - One access token is given to a new cluster by hand. Everything else is fetched with it.
 
-Status: planned. Nothing deployed from this repo needs a secret yet.
+Status: running. Checked on 2026-12-27 by fetching a test secret into the cluster; the cluster's token can only read. No app uses a secret yet.
 
 ## Backup and recovery
 
