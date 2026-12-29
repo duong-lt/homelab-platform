@@ -1,0 +1,17 @@
+# The Grafana admin login. Git only names the secret; the password is fetched from Bitwarden Secrets Manager.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: grafana-admin
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {name: bitwarden, kind: ClusterSecretStore}
+  target:
+    name: grafana-admin   # the name the chart is told to read, see clusters/homelab/infra/monitoring.yaml
+    template:
+      data:
+        admin-user: admin
+        admin-password: "{{ .password }}"
+  data:
+    - secretKey: password
+      remoteRef: {key: grafana-admin-password}

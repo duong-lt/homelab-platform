@@ -40,3 +40,14 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
     argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    gateway-access: "true"   # Grafana attaches a route to the shared gateway
+    pod-security.kubernetes.io/enforce: privileged   # node-exporter reads the host's network, processes and disks
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: Prune=false

@@ -9,7 +9,7 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   conditions:
-    - namespaces: [external-secrets, cert-manager]   # the platform decides who may read from the store
+    - namespaces: [external-secrets, cert-manager, monitoring]   # the platform decides who may read from the store
   provider:
     bitwardensecretsmanager:
       apiURL: https://api.bitwarden.com
