@@ -1,0 +1,28 @@
+# Metrics of two platform components that were installed without a monitor of their own.
+# honorLabels: both report a `namespace` label of their own (the namespace of the certificate or the
+# ExternalSecret). Without it Prometheus would rename that label to exported_namespace and put the
+# scraped pod's namespace in its place, and every alert would name the wrong namespace.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+spec:
+  namespaceSelector: {matchNames: [cert-manager]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: cert-manager, app.kubernetes.io/component: controller}
+  endpoints:
+    - port: http-metrics
+      honorLabels: true
+---
+# External Secrets has no Service in front of its metrics port, so the pod is scraped directly.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: external-secrets
+spec:
+  namespaceSelector: {matchNames: [external-secrets]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: external-secrets}
+  podMetricsEndpoints:
+    - port: metrics
+      honorLabels: true
