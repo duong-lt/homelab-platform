@@ -38,8 +38,9 @@ spec:
               resources:
                 requests: {cpu: 20m, memory: 64Mi}
                 limits: {memory: 128Mi}
-            # Everything goes to one Discord channel, except two alerts that exist only as signals for other
-            # tools: Watchdog fires all the time by design, InfoInhibitor only silences info-level noise.
+            # Everything goes to one Discord channel. Watchdog fires all the time by design: it is posted once
+            # a day as a heartbeat, so a day without it means the path to Discord is broken.
+            # InfoInhibitor only silences info-level noise and is never sent.
             config:
               route:
                 receiver: discord
@@ -49,7 +50,10 @@ spec:
                 repeat_interval: 12h
                 routes:
                   - receiver: "null"
-                    matchers: ['alertname =~ "Watchdog|InfoInhibitor"']
+                    matchers: ['alertname = "InfoInhibitor"']
+                  - receiver: discord
+                    matchers: ['alertname = "Watchdog"']
+                    repeat_interval: 24h
               receivers:
                 - name: "null"
                 - name: discord

@@ -15,6 +15,15 @@ spec:
           annotations:
             summary: "Node {{ $labels.instance }} does not answer"
             description: "Prometheus has not reached node-exporter on {{ $labels.instance }} for 2 minutes: the node is off, or cut off from the network."
+        # NodeDown needs a target that still exists and fails. This one also fires when a target is gone
+        # altogether, or when none was ever found.
+        - alert: NodesReportingLow
+          expr: (count(up{job="node-exporter"} == 1) or vector(0)) < 3
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "Only {{ $value }} of 3 nodes report metrics"
+            description: "Fewer than three node-exporters answer. Check: kubectl get nodes; kubectl -n monitoring get pods -o wide | grep node-exporter"
     - name: homelab.certificates
       rules:
         # cert-manager renews 30 days before expiry, so 14 days left means renewal has been failing for two weeks.
