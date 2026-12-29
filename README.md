@@ -47,7 +47,8 @@ flowchart TB
 | API address | kube-vip | running |
 | Networking | Cilium, replacing kube-proxy | running |
 | Delivery | Argo CD, app-of-apps | running |
-| Demo app | podinfo, two replicas on different nodes | running |
+| Change control | Pull request into `main`, manifest validation in CI, branch ruleset | running |
+| Demo app | podinfo in two environments: dev with one replica, prod with two replicas on different nodes | running |
 | Ingress | Gateway API (Cilium), one shared Gateway, a route per app | running, HTTP inside the home network |
 | TLS | cert-manager, Let's Encrypt (DNS-01) | running: one wildcard certificate on the shared Gateway, plus an internal CA |
 | Secrets | External Secrets Operator, Bitwarden Secrets Manager | running; no app uses a secret yet |
@@ -72,6 +73,25 @@ Checked on 2026-12-27 with podinfo:
 
 - Scaled by hand to 5 replicas: Argo CD was back at the 2 replicas set in Git when checked 20 s later.
 - Replica count changed from 2 to 3 in Git: the cluster followed without any command run against it.
+
+## Checked: change control
+
+Every change reaches `main` through a pull request that has to pass the `validate` check. The ruleset has no bypass, so this applies to the repository owner too.
+
+Checked on 2026-12-29 with podinfo, one pull request per case:
+
+| Case | Result |
+| --- | --- |
+| Push straight to `main` | Rejected by the ruleset |
+| New setting, dev only | dev changed 2 min 47 s after the merge; prod kept its pods |
+| Same setting promoted to prod | Both prod pods replaced 3 min 1 s after the merge; 401 requests during the rollout, none failed |
+| Misspelled field in a manifest | `validate` failed and the merge button stayed locked |
+| Image tag that does not exist | Passed `validate`; the new pod never started and the two old pods kept serving |
+| Rollback by reverting that pull request | prod healthy again 109 s after the merge |
+
+The broken version sat in prod for about 10 minutes. Over the 20 minutes covering it and the rollback, 1935 requests were sent (about one every 0.6 s, 2 s timeout) and none failed.
+
+Not covered: CI does not ask the registry whether an image exists, and a version that starts and passes its readiness probe but misbehaves is not caught. A change under `apps/<name>/base/` reaches dev and prod in the same merge.
 
 ## Measured: losing one node
 
