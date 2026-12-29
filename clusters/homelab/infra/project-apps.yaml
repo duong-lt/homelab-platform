@@ -11,5 +11,7 @@ spec:
     - https://github.com/duong-lt/homelab-platform.git
   destinations:
     - server: https://kubernetes.default.svc
-      namespace: podinfo
+      namespace: podinfo       # prod
+    - server: https://kubernetes.default.svc
+      namespace: podinfo-dev
   clusterResourceWhitelist: []

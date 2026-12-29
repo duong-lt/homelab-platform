@@ -1,0 +1,4 @@
+# What dev and prod share. Not deployed by itself: an overlay adds the namespace, image tag and hostname.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [deployment.yaml, service.yaml, route.yaml]

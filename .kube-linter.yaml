@@ -1,0 +1,22 @@
+# kube-linter settings for the app manifests (ci/validate.sh).
+# The default checks cover non-root, read-only root filesystem, privilege escalation, the latest tag,
+# CPU requests and memory limits. They do NOT cover probes, CPU limits or memory requests: added below.
+checks:
+  include:
+    - no-liveness-probe
+    - no-readiness-probe
+  exclude:
+    # Replicas are kept on different nodes with topologySpreadConstraints (DoNotSchedule),
+    # which this check does not recognise: it only looks for podAntiAffinity.
+    - no-anti-affinity
+customChecks:
+  - name: unset-cpu-limit
+    description: Containers must set a CPU limit.
+    remediation: Set resources.limits.cpu on the container.
+    template: cpu-requirements
+    params: {requirementsType: limit, lowerBoundMillis: 0, upperBoundMillis: 0}
+  - name: unset-memory-request
+    description: Containers must set a memory request.
+    remediation: Set resources.requests.memory on the container.
+    template: memory-requirements
+    params: {requirementsType: request, lowerBoundMB: 0, upperBoundMB: 0}
