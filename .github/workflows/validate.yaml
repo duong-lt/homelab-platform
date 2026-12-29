@@ -37,5 +37,13 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Make sure PyYAML is available
         run: python3 -c 'import yaml' || sudo apt-get install -y --no-install-recommends python3-yaml
+      # Schemas are downloaded once per version of ci/validate.sh (it names the Kubernetes version and the
+      # catalog commit), then reused, so a network failure while downloading cannot fail a later run.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/kubeconform
+          key: kubeconform-schemas-${{ hashFiles('ci/validate.sh') }}
       - name: Validate manifests
+        env:
+          KUBECONFORM_CACHE: /home/runner/.cache/kubeconform
         run: bash ci/validate.sh
