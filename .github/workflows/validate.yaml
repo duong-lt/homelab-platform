@@ -1,0 +1,41 @@
+# Runs ci/validate.sh on every pull request. The branch ruleset on main requires the job "validate" to pass.
+name: validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install kubeconform and kube-linter (pinned, checksum verified)
+        env:
+          KUBECONFORM_VERSION: v0.8.0
+          KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+          KUBE_LINTER_VERSION: v0.8.3
+          KUBE_LINTER_SHA256: 618d299a3e2839c8ca9d86fce0db617be0fba41f0fecbbbfb7fbf1c04299fae1
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/bin"
+          curl -fsSL -o /tmp/kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  /tmp/kubeconform.tar.gz" | sha256sum -c -
+          tar -C "$HOME/bin" -xzf /tmp/kubeconform.tar.gz kubeconform
+          curl -fsSL -o "$HOME/bin/kube-linter" \
+            "https://github.com/stackrox/kube-linter/releases/download/${KUBE_LINTER_VERSION}/kube-linter-linux"
+          echo "${KUBE_LINTER_SHA256}  $HOME/bin/kube-linter" | sha256sum -c -
+          chmod +x "$HOME/bin/kube-linter"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Make sure PyYAML is available
+        run: python3 -c 'import yaml' || sudo apt-get install -y --no-install-recommends python3-yaml
+      - name: Validate manifests
+        run: bash ci/validate.sh

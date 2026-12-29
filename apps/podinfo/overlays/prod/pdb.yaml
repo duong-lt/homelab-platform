@@ -4,5 +4,6 @@ metadata:
   name: podinfo
 spec:
   minAvailable: 1   # node maintenance may not take down both replicas
+  unhealthyPodEvictionPolicy: AlwaysAllow   # a pod that is already failing never blocks a node drain
   selector:
     matchLabels: {app: podinfo}

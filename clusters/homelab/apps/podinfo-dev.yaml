@@ -1,16 +1,16 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: podinfo
+  name: podinfo-dev
   namespace: argocd
 spec:
   project: apps
   source:
     repoURL: https://github.com/duong-lt/homelab-platform.git
     targetRevision: main
-    path: apps/podinfo
+    path: apps/podinfo/overlays/dev
   destination:
     server: https://kubernetes.default.svc
-    namespace: podinfo
+    namespace: podinfo-dev
   syncPolicy:
     automated: {prune: true, selfHeal: true}

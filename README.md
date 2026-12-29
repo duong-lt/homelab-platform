@@ -60,9 +60,11 @@ flowchart TB
 | --- | --- |
 | `bootstrap/` | The one manifest applied by hand on a new cluster |
 | `clusters/homelab/infra/` | Platform side of this cluster: Argo CD `Application` per component, namespaces, limits for apps |
-| `clusters/homelab/apps/` | One Argo CD `Application` per app |
+| `clusters/homelab/apps/` | One Argo CD `Application` per app and environment |
 | `infra/` | Platform components: Argo CD, the shared Gateway, cert-manager, the secret store, public certificates |
-| `apps/` | Deployment configuration of each app; source code lives in separate repos |
+| `apps/<name>/base/` | Deployment configuration of an app, the part every environment shares; source code lives in separate repos |
+| `apps/<name>/overlays/<env>/` | What differs per environment: namespace, image tag, hostname, replica count |
+| `ci/`, `.github/workflows/` | `ci/validate.sh` builds and checks every manifest; the workflow runs it on each pull request |
 
 ## Checked: Git is the source of truth
 

@@ -1,0 +1,14 @@
+# prod: gets a version only after it ran in dev. Promoting = setting newTag here to the tag dev runs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: podinfo
+resources: [../../base, pdb.yaml]
+images:
+  - name: ghcr.io/stefanprodan/podinfo
+    newTag: 7.1.0
+patches:
+  - target: {kind: HTTPRoute, name: podinfo}
+    patch: |-
+      - op: replace
+        path: /spec/hostnames
+        value: [podinfo.ponylab.dev]

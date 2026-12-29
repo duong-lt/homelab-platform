@@ -5,7 +5,7 @@ metadata:
 spec:
   parentRefs:
     - {name: shared, namespace: gateway}
-  hostnames: [podinfo.ponylab.dev]
+  hostnames: [set-by-overlay.invalid]   # each overlay replaces this; ci/validate.sh fails if it survives in an overlay
   rules:
     - backendRefs:
         - {name: podinfo, port: 80}

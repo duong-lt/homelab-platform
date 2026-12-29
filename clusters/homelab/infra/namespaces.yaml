@@ -13,6 +13,17 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: podinfo-dev
+  labels:
+    gateway-access: "true"
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: Prune=false
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: gateway
   labels:
     pod-security.kubernetes.io/enforce: restricted
