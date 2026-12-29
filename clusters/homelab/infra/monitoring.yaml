@@ -1,5 +1,6 @@
 # Monitoring: Prometheus, Alertmanager and Grafana from the kube-prometheus-stack Helm chart,
-# plus this repo for what the chart does not bring (the Grafana login and its route).
+# plus this repo for what the chart does not bring (the Grafana login and its route, the Discord webhook,
+# monitors for cert-manager and External Secrets, and this cluster's own alerts).
 # No automatic prune: deleting the CRDs deletes every monitor and alert rule in the cluster.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -33,9 +34,28 @@ spec:
             alertmanagerSpec:
               replicas: 2
               podAntiAffinity: hard
+              secrets: [alertmanager-discord]   # mounted at /etc/alertmanager/secrets/alertmanager-discord/
               resources:
                 requests: {cpu: 20m, memory: 64Mi}
                 limits: {memory: 128Mi}
+            # Everything goes to one Discord channel, except two alerts that exist only as signals for other
+            # tools: Watchdog fires all the time by design, InfoInhibitor only silences info-level noise.
+            config:
+              route:
+                receiver: discord
+                group_by: [alertname, namespace]
+                group_wait: 30s
+                group_interval: 5m
+                repeat_interval: 12h
+                routes:
+                  - receiver: "null"
+                    matchers: ['alertname =~ "Watchdog|InfoInhibitor"']
+              receivers:
+                - name: "null"
+                - name: discord
+                  discord_configs:
+                    - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+                      send_resolved: true
           grafana:
             admin:
               existingSecret: grafana-admin   # created by External Secrets, see infra/monitoring
@@ -63,6 +83,6 @@ spec:
   syncPolicy:
     automated: {prune: false, selfHeal: true}
     syncOptions: [ServerSideApply=true]   # the Prometheus CRDs are too large for client-side apply
-    retry:   # the Grafana login can only be fetched once the secret store accepts this namespace
+    retry:   # the secrets can only be fetched once the secret store accepts this namespace
       limit: 5
       backoff: {duration: 15s, factor: 2, maxDuration: 3m}

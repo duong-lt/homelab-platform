@@ -1,0 +1,23 @@
+# Metrics of two platform components that were installed without a monitor of their own.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+spec:
+  namespaceSelector: {matchNames: [cert-manager]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: cert-manager, app.kubernetes.io/component: controller}
+  endpoints:
+    - port: http-metrics
+---
+# External Secrets has no Service in front of its metrics port, so the pod is scraped directly.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: external-secrets
+spec:
+  namespaceSelector: {matchNames: [external-secrets]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: external-secrets}
+  podMetricsEndpoints:
+    - port: metrics

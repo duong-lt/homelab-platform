@@ -1,0 +1,61 @@
+# Alerts this cluster needs on top of the chart's own rules.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab
+spec:
+  groups:
+    - name: homelab.nodes
+      rules:
+        # The chart's own node alerts wait 15 minutes. This one answers "a machine is gone" within minutes.
+        - alert: NodeDown
+          expr: up{job="node-exporter"} == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: "Node {{ $labels.instance }} does not answer"
+            description: "Prometheus has not reached node-exporter on {{ $labels.instance }} for 2 minutes: the node is off, or cut off from the network."
+    - name: homelab.certificates
+      rules:
+        # cert-manager renews 30 days before expiry, so 14 days left means renewal has been failing for two weeks.
+        - alert: CertificateExpiresSoon
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 24 * 3600
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days"
+            description: "cert-manager should have renewed it already. Check: kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}"
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            description: "Issuing or renewing has not succeeded for 15 minutes. Check: kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}"
+        # The Bitwarden SDK server reads its certificate only when it starts. After a renewal it keeps
+        # serving the old one until it is restarted, and then fails when the old one expires.
+        - alert: BitwardenSdkServerNeedsRestart
+          expr: |
+            max(certmanager_certificate_not_before_timestamp_seconds{namespace="external-secrets", name="bitwarden-sdk-server"})
+              > max(kube_pod_start_time{namespace="external-secrets", pod=~"bitwarden-sdk-server-.*"})
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "bitwarden-sdk-server still serves its old certificate"
+            description: "Its certificate was renewed after the pod started. Restart it: kubectl -n external-secrets rollout restart deployment bitwarden-sdk-server"
+    - name: homelab.secrets
+      rules:
+        - alert: ExternalSecretNotSynced
+          expr: externalsecret_status_condition{condition="Ready", status="False"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} cannot be synced"
+            description: "The Secret in the cluster keeps its last value but no longer follows Bitwarden. Check: kubectl -n {{ $labels.namespace }} describe externalsecret {{ $labels.name }}"
+        - alert: SecretStoreNotReady
+          expr: clustersecretstore_status_condition{condition="Ready", status="False"} == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Secret store {{ $labels.name }} is not ready"
+            description: "No secret can be fetched from Bitwarden. Check: kubectl describe clustersecretstore {{ $labels.name }}"

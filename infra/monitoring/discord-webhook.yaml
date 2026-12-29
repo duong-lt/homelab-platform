@@ -1,0 +1,14 @@
+# Where Alertmanager posts alerts. The webhook URL is a secret (anyone holding it can post to the channel),
+# so Git only names it; the value is fetched from Bitwarden Secrets Manager.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-discord
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {name: bitwarden, kind: ClusterSecretStore}
+  target:
+    name: alertmanager-discord   # mounted into Alertmanager, see clusters/homelab/infra/monitoring.yaml
+  data:
+    - secretKey: webhook-url
+      remoteRef: {key: discord-alert-webhook}
