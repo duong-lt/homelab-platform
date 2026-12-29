@@ -91,7 +91,7 @@ Checked on 2026-12-29 with podinfo, one pull request per case:
 
 The broken version sat in prod for about 10 minutes. Over the 20 minutes covering it and the rollback, 1935 requests were sent (about one every 0.6 s, 2 s timeout) and none failed.
 
-Not covered: CI does not ask the registry whether an image exists, and a version that starts and passes its readiness probe but misbehaves is not caught. A change under `apps/<name>/base/` reaches dev and prod in the same merge.
+Not covered: CI does not ask the registry whether an image exists, and a version that starts and passes its readiness probe but misbehaves is not caught. A change under `apps/<name>/base/` reaches dev and prod in the same merge. `validate` downloads schemas the first time `ci/validate.sh` changes; one run failed on such a download and passed when run again, and since then the schemas are pinned to a commit, cached between runs, and a failed download is retried. `validate` still needs the network.
 
 ## Measured: losing one node
 

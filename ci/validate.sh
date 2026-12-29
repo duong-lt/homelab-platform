@@ -21,16 +21,24 @@
 # Not checked: CustomResourceDefinition objects inside upstream manifests (kubeconform has no schema for
 # them), and anything only the cluster knows, such as whether an image tag exists.
 #
-# Output: one "ok" or "FAIL" line per step; last line "VALIDATE: OK" (exit 0) or "VALIDATE: FAIL" (exit 1).
+# Output: one "ok" or "FAIL" line per step ("retry" lines when a schema download failed and is tried again); last line "VALIDATE: OK" (exit 0) or "VALIDATE: FAIL" (exit 1).
 set -uo pipefail
 
 K8S_VERSION=1.36.8   # Kubernetes schema version the manifests are checked against
-CRD_CATALOG='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+# Schemas for custom resources come from one fixed commit of datreeio/CRDs-catalog, so a change in that
+# repo cannot change the result here. To update: put a newer commit id here and run this script.
+CRD_CATALOG_REF=b2fda0af6c83ddb67f0f3190d0170c5daac622e6   # 2026-12-27
+CRD_CATALOG="https://raw.githubusercontent.com/datreeio/CRDs-catalog/$CRD_CATALOG_REF/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failed=0
+
+# Downloaded schemas are kept in this directory and reused. Set KUBECONFORM_CACHE to keep them between
+# runs (the workflow does); without it they are reused within one run only.
+cache=${KUBECONFORM_CACHE:-$tmp/schema-cache}
+mkdir -p "$cache" || { echo "cannot create schema cache: $cache"; echo "VALIDATE: FAIL"; exit 1; }
 
 for tool in kubeconform kube-linter python3; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool"; echo "VALIDATE: FAIL"; exit 1; }
@@ -45,13 +53,21 @@ else
 fi
 
 conform() {   # conform <label> <file or directory>...
-  local label=$1; shift
-  if out=$(kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -skip CustomResourceDefinition \
-      -schema-location default -schema-location "$CRD_CATALOG" "$@" 2>&1); then
-    echo "ok    schema  $label  ($(printf '%s\n' "$out" | tail -n 1))"
-  else
-    echo "FAIL  schema  $label"; printf '%s\n' "$out" | sed 's/^/        /'; failed=1
-  fi
+  # A failed schema download is retried twice, 5 s apart: the cache does not make the check offline
+  # (a custom resource is first looked up in the default location, and that miss is not cached).
+  local label=$1 try; shift
+  for try in 1 2 3; do
+    if out=$(kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -skip CustomResourceDefinition \
+        -cache "$cache" -schema-location default -schema-location "$CRD_CATALOG" "$@" 2>&1); then
+      echo "ok    schema  $label  ($(printf '%s\n' "$out" | tail -n 1))"
+      return
+    fi
+    case $out in
+      *'failed downloading schema'*) if [ "$try" -lt 3 ]; then echo "retry schema  $label  (schema download failed, attempt $try of 3)"; sleep 5; fi ;;
+      *) break ;;
+    esac
+  done
+  echo "FAIL  schema  $label"; printf '%s\n' "$out" | sed 's/^/        /'; failed=1
 }
 
 # The list of directories to build. Collected into a file first, so a failing find is noticed
