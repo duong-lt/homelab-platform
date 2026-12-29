@@ -4,6 +4,7 @@ metadata:
   name: podinfo
 spec:
   replicas: 2
+  replicsa: 3
   revisionHistoryLimit: 5
   strategy:
     rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # a new pod must be ready before an old one stops
