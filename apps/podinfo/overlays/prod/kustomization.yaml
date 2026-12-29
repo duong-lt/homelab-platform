@@ -5,7 +5,7 @@ namespace: podinfo
 resources: [../../base, pdb.yaml]
 images:
   - name: ghcr.io/stefanprodan/podinfo
-    newTag: 7.1.99
+    newTag: 7.1.0
 patches:
   - target: {kind: HTTPRoute, name: podinfo}
     patch: |-
