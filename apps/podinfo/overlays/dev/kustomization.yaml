@@ -15,3 +15,8 @@ patches:
       - op: replace
         path: /spec/hostnames
         value: [podinfo-dev.ponylab.dev]
+  - target: {kind: Deployment, name: podinfo}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value: [{name: PODINFO_UI_MESSAGE, value: "release test 1"}]
