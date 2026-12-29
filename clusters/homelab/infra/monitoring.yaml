@@ -1,0 +1,68 @@
+# Monitoring: Prometheus, Alertmanager and Grafana from the kube-prometheus-stack Helm chart,
+# plus this repo for what the chart does not bring (the Grafana login and its route).
+# No automatic prune: deleting the CRDs deletes every monitor and alert rule in the cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring   # also the Helm release name, so chart objects are called monitoring-...
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.11.1   # upgrade: read the chart's upgrade notes first, then bump
+      helm:
+        valuesObject:
+          # Two copies of Prometheus and of Alertmanager, never on the same node: whichever node is lost,
+          # one copy still sees it and still sends the alert.
+          prometheus:
+            prometheusSpec:
+              replicas: 2
+              podAntiAffinity: hard
+              retention: 7d   # kept in the pod's own directory: a deleted or replaced pod starts empty
+              resources:
+                requests: {cpu: 200m, memory: 1Gi}
+                limits: {memory: 2Gi}
+              # Pick up monitors and rules from every namespace, not only the ones this chart creates.
+              serviceMonitorSelectorNilUsesHelmValues: false
+              podMonitorSelectorNilUsesHelmValues: false
+              ruleSelectorNilUsesHelmValues: false
+              probeSelectorNilUsesHelmValues: false
+          alertmanager:
+            alertmanagerSpec:
+              replicas: 2
+              podAntiAffinity: hard
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {memory: 128Mi}
+          grafana:
+            admin:
+              existingSecret: grafana-admin   # created by External Secrets, see infra/monitoring
+            defaultDashboardsTimezone: browser
+          # kubeadm binds these three to 127.0.0.1, so they cannot be scraped from a pod;
+          # this cluster has no kube-proxy at all (Cilium replaces it).
+          kubeControllerManager: {enabled: false}
+          kubeScheduler: {enabled: false}
+          kubeEtcd: {enabled: false}
+          kubeProxy: {enabled: false}
+          defaultRules:
+            rules:
+              kubeControllerManager: false
+              kubeSchedulerAlerting: false
+              kubeSchedulerRecording: false
+              etcd: false
+              kubeProxy: false
+              windows: false
+    - repoURL: https://github.com/duong-lt/homelab-platform.git
+      targetRevision: main
+      path: infra/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+    syncOptions: [ServerSideApply=true]   # the Prometheus CRDs are too large for client-side apply
+    retry:   # the Grafana login can only be fetched once the secret store accepts this namespace
+      limit: 5
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
